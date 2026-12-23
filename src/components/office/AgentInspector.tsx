@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useOffice } from '../../store/officeStore';
+import { AGENT_GRADE_LABEL } from '../../types/office';
 import {
   Shield,
   Activity,
@@ -142,6 +143,26 @@ export const AgentInspector: React.FC = () => {
                   <span className="text-[#C69245] text-[10px]">{selectedAgent.core.soul.name} v{selectedAgent.core.soul.version}</span>
                 </div>
                 <div className="flex justify-between">
+                  <span className="text-[#7A7280]">Eselon</span>
+                  <span className="text-[#C69245] text-right font-semibold text-[10px]">
+                    {selectedAgent.grade ? AGENT_GRADE_LABEL[selectedAgent.grade] : '—'}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[#7A7280]">Atasan</span>
+                  <span className="text-[#A69EA9] text-right truncate max-w-[110px]" title={selectedAgent.reportsToName}>
+                    {selectedAgent.reportsToName || 'Pendiri'}
+                  </span>
+                </div>
+                {selectedAgent.directorate && (
+                  <div className="flex justify-between">
+                    <span className="text-[#7A7280]">Direktorat</span>
+                    <span className="text-[#A69EA9] text-right truncate max-w-[110px]" title={selectedAgent.directorate}>
+                      {selectedAgent.directorate}
+                    </span>
+                  </div>
+                )}
+                <div className="flex justify-between">
                   <span className="text-[#7A7280]">Profile</span>
                   <span className="text-[#A69EA9] font-mono text-[10px]">{selectedAgent.core.profile}</span>
                 </div>
@@ -244,6 +265,36 @@ export const AgentInspector: React.FC = () => {
 
         {activeTab === 'actions' && (
           <div className="space-y-2">
+            {!!selectedAgent.authority?.length && (
+              <div className="bg-[#14121C] p-2.5 rounded border border-[#9E172C]/30">
+                <span className="text-[10px] uppercase text-[#7A7280] font-mono tracking-wider flex items-center space-x-1 mb-1.5">
+                  <Shield className="w-3 h-3 text-[#9E172C]" />
+                  <span>Wewenang</span>
+                </span>
+                <ul className="space-y-1">
+                  {selectedAgent.authority.map((a, i) => (
+                    <li key={i} className="text-[10px] text-[#A69EA9] leading-snug pl-2 border-l border-[#9E172C]/50">
+                      {a}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {!!selectedAgent.kpi?.length && (
+              <div className="bg-[#14121C] p-2.5 rounded border border-[#39C5CF]/30">
+                <span className="text-[10px] uppercase text-[#7A7280] font-mono tracking-wider flex items-center space-x-1 mb-1.5">
+                  <Activity className="w-3 h-3 text-[#39C5CF]" />
+                  <span>KPI</span>
+                </span>
+                <ul className="space-y-1">
+                  {selectedAgent.kpi.map((k, i) => (
+                    <li key={i} className="text-[10px] text-[#A69EA9] leading-snug pl-2 border-l border-[#39C5CF]/50">
+                      {k}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             <button
               onClick={() => {
                 focusAgentWorkstation(selectedAgent.id);

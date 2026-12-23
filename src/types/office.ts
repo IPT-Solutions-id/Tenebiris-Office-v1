@@ -78,7 +78,29 @@ export interface Agent {
   spriteColor: string;
   hermesBound: boolean;
   core?: AgentCoreDefinition;
+  /** Corporate hierarchy: 'ESELON_I' | 'ESELON_I_B' | 'ESELON_II' | 'ESELON_III' */
+  grade?: AgentGrade;
+  /** Agent id this role reports to, or 'pendiri' for the founding partners. */
+  reportsTo?: string;
+  /** Display name of the superior, shown in the org view. */
+  reportsToName?: string;
+  /** Structural unit, e.g. 'Direktorat Utama'. */
+  directorate?: string;
+  /** Delegated authority — what this role may decide alone. */
+  authority?: string[];
+  /** Measurable outcomes this role owns. */
+  kpi?: string[];
 }
+
+export type AgentGrade = 'ESELON_I' | 'ESELON_I_B' | 'ESELON_II' | 'ESELON_III' | 'PENDIRI';
+
+export const AGENT_GRADE_LABEL: Record<AgentGrade, string> = {
+  PENDIRI: 'Pendiri',
+  ESELON_I: 'Eselon I — Direksi',
+  ESELON_I_B: 'Eselon I-B — Asisten Direksi',
+  ESELON_II: 'Eselon II — General Manager',
+  ESELON_III: 'Eselon III — Manajer',
+};
 
 export interface AgentCoreDefinition {
   id: string;
