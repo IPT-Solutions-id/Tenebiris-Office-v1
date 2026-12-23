@@ -101,12 +101,12 @@ test('sends chat through the production bridge', async () => {
       response: 'TENEBIRIS_PRODUCTION_OK',
       runtime: 'Hermes',
       profile: 'tenebiris',
-      session: 'mr-sunan-main',
+      session: 'pa-fathur-main',
       model: 'anthropic/claude-test',
     });
     assert.deepEqual(commands.at(-1), [
       '-p', 'tenebiris', 'chat', '-q', 'production probe', '-Q',
-      '--continue', 'mr-sunan-main', '--create-if-missing',
+      '--continue', 'pa-fathur-main', '--create-if-missing',
       '--source', 'tenebiris-office', '-m', 'anthropic/claude-test',
     ]);
   });
@@ -115,9 +115,9 @@ test('sends chat through the production bridge', async () => {
 test('persists chat history per session', () => {
   const store = new RuntimeStore(`/tmp/tenebiris-chat-history-${process.pid}-${Date.now()}.sqlite`);
   try {
-    store.addChatMessage({sessionId: 'mr-sunan-main', agentId: 'agent_mr_sunan', role: 'user', content: 'ping', model: null});
-    store.addChatMessage({sessionId: 'mr-sunan-main', agentId: 'agent_mr_sunan', role: 'assistant', content: 'pong', model: 'cx/gpt-5.6-sol[1m]'});
-    const history = store.listChatMessages('mr-sunan-main');
+    store.addChatMessage({sessionId: 'pa-fathur-main', agentId: 'agent_pa_fathur', role: 'user', content: 'ping', model: null});
+    store.addChatMessage({sessionId: 'pa-fathur-main', agentId: 'agent_pa_fathur', role: 'assistant', content: 'pong', model: 'cx/gpt-5.6-sol[1m]'});
+    const history = store.listChatMessages('pa-fathur-main');
     assert.equal(history.length, 2);
     assert.equal(history[0].role, 'user');
     assert.equal(history[1].role, 'assistant');
@@ -130,10 +130,10 @@ test('persists chat history per session', () => {
 
 test('serves chat history via API', async () => {
   await withServer(async baseUrl => {
-    const history = await fetch(`${baseUrl}/api/sessions/mr-sunan-main/messages`);
+    const history = await fetch(`${baseUrl}/api/sessions/pa-fathur-main/messages`);
     assert.equal(history.status, 200);
     const payload = await history.json() as {sessionId: string; messages: Array<{role: string; content: string}>};
-    assert.equal(payload.sessionId, 'mr-sunan-main');
+    assert.equal(payload.sessionId, 'pa-fathur-main');
     assert.ok(Array.isArray(payload.messages));
   });
 });
@@ -154,9 +154,9 @@ test('streams chat deltas and persists the final response', async () => {
     const done = JSON.parse(doneLine.slice(5)) as {response: string; model: string; session: string};
     assert.ok(done.response.includes('STREAM_PHASE3_OK'));
     assert.equal(done.model, 'anthropic/claude-test');
-    assert.equal(done.session, 'mr-sunan-main');
+    assert.equal(done.session, 'pa-fathur-main');
 
-    const history = await fetch(`${baseUrl}/api/sessions/mr-sunan-main/messages`);
+    const history = await fetch(`${baseUrl}/api/sessions/pa-fathur-main/messages`);
     const payload = await history.json() as {messages: Array<{role: string; content: string}>};
     assert.ok(payload.messages.some(message => message.role === 'user' && message.content.includes('STREAM_PHASE3_OK')));
     assert.ok(payload.messages.some(message => message.role === 'assistant' && message.content.includes('STREAM_PHASE3_OK')));
@@ -180,7 +180,7 @@ test('exposes provider, profile, session, and model runtime status', async () =>
       profile: 'tenebiris',
       provider: {id: 'tenebiris9', name: '9Router', status: 'connected', baseUrl: 'https://router.example/v1', lastError: null},
       model: {default: 'anthropic/claude-test', catalogCount: 1},
-      session: {agentId: 'agent_mr_sunan', profile: 'tenebiris', name: 'mr-sunan-main'},
+      session: {agentId: 'agent_pa_fathur', profile: 'tenebiris', name: 'pa-fathur-main'},
     });
   });
 });
@@ -219,7 +219,7 @@ test('creates agents and exposes versioned task snapshots', async () => {
 
 test('serves and updates a complete live agent definition', async () => {
   await withServer(async baseUrl => {
-    const response = await fetch(`${baseUrl}/api/agents/agent_mr_sunan`);
+    const response = await fetch(`${baseUrl}/api/agents/agent_pa_fathur`);
     assert.equal(response.status, 200);
     const agent = await response.json() as {
       soul: {name: string; version: number; communicationStyle: string};
@@ -233,7 +233,7 @@ test('serves and updates a complete live agent definition', async () => {
     assert.equal(agent.status, 'READY');
 
     const updated = {...agent, soul: {...agent.soul, version: 2, communicationStyle: 'Concise Indonesian'}};
-    const save = await fetch(`${baseUrl}/api/agents/agent_mr_sunan`, {
+    const save = await fetch(`${baseUrl}/api/agents/agent_pa_fathur`, {
       method: 'PUT', headers: {'content-type': 'application/json'}, body: JSON.stringify(updated),
     });
     assert.equal(save.status, 200);

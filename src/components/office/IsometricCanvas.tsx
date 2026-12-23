@@ -11,12 +11,13 @@ interface ChamberZone {
 }
 
 const CHAMBER_ZONES: ChamberZone[] = [
-  { id: 'supreme', name: 'Supreme Command Chamber', center: { col: 5, row: 5 } },
-  { id: 'dev', name: 'Infernal Development Chamber', center: { col: 5, row: 2 } },
-  { id: 'archive', name: 'Forbidden Knowledge Archive', center: { col: 2, row: 3 } },
-  { id: 'cad', name: 'Shadow Rendering Studio', center: { col: 8, row: 5 } },
-  { id: 'infra', name: 'Obsidian Infrastructure Chamber', center: { col: 2, row: 7 } },
-  { id: 'council', name: 'Council of Agents', center: { col: 9, row: 3 } },
+  { id: 'supreme', name: 'Ruang Komando Pusat', center: { col: 5, row: 5 } },
+  { id: 'dev', name: 'Ruang Rekayasa', center: { col: 5, row: 2 } },
+  { id: 'archive', name: 'Arsip Terlarang', center: { col: 2, row: 3 } },
+  { id: 'cad', name: 'Studio Rendering', center: { col: 8, row: 5 } },
+  { id: 'infra', name: 'Infrastruktur Obsidian', center: { col: 2, row: 7 } },
+  { id: 'council', name: 'Dewan Agen', center: { col: 9, row: 3 } },
+  { id: 'founder', name: 'Ruang Pendiri', center: { col: 11, row: 10 } },
 ];
 
 export const IsometricCanvas: React.FC = () => {
@@ -464,7 +465,11 @@ export const IsometricCanvas: React.FC = () => {
     // 2. Obsidian Server Rack Monolith in Infrastructure Chamber (col: 1, row: 8)
     drawServerRack(ctx, 1.2, 7.8, pulse);
 
-    // 3. Workstations & Desks for each defined workstation
+    // 3. Founder Room desks (humans, not agents): Sunan and Rizky
+    drawWorkstationDesk(ctx, 10, 10, 'gold', 'Meja Sunan (Pendiri)');
+    drawWorkstationDesk(ctx, 12, 10, 'crimson', 'Meja Rizky (Pendiri)');
+
+    // 4. Workstations & Desks for each defined workstation
     workstations.forEach(ws => {
       drawWorkstationDesk(ctx, ws.position.col, ws.position.row, ws.screenGlow, ws.name);
     });
@@ -615,15 +620,15 @@ export const IsometricCanvas: React.FC = () => {
 
     const isSelected = selectedAgentId === agent.id;
     const isHovered = hoveredAgentId === agent.id;
-    const isMrSunan = agent.isPrimary;
+    const isPrimaryAgent = agent.isPrimary;
 
     ctx.save();
 
     // 1. Selection Aura / Shadow Ring
     if (isSelected || isHovered) {
-      ctx.strokeStyle = isMrSunan ? '#C69245' : '#D7263D';
+      ctx.strokeStyle = isPrimaryAgent ? '#C69245' : '#D7263D';
       ctx.lineWidth = isSelected ? 2.5 : 1.5;
-      ctx.shadowColor = isMrSunan ? '#C69245' : '#D7263D';
+      ctx.shadowColor = isPrimaryAgent ? '#C69245' : '#D7263D';
       ctx.shadowBlur = 12;
       ctx.beginPath();
       ctx.ellipse(x, y + 24, 26, 13, 0, 0, Math.PI * 2);
@@ -940,7 +945,7 @@ export const IsometricCanvas: React.FC = () => {
         })}
       </div>
 
-      {/* Floating Canvas Controls (Zoom In, Zoom Out, Reset, Center on Mr Sunan) */}
+      {/* Floating Canvas Controls (Zoom In, Zoom Out, Reset, Center on Pa Fathur) */}
       <div className="absolute top-3 right-4 flex items-center space-x-1.5 z-10 bg-[#14121C]/80 backdrop-blur p-1 rounded border border-[#9E172C]/40">
         <button
           onClick={() => handleZoom(0.15)}
@@ -965,11 +970,11 @@ export const IsometricCanvas: React.FC = () => {
         </button>
         <button
           onClick={() => {
-            const mrSunan = agents.find(a => a.isPrimary);
-            if (mrSunan) focusAgentWorkstation(mrSunan.id);
+            const primaryAgent = agents.find(a => a.isPrimary);
+            if (primaryAgent) focusAgentWorkstation(primaryAgent.id);
           }}
           className="p-1.5 rounded bg-[#490D1B]/60 hover:bg-[#9E172C] text-[#C69245] hover:text-[#E8E4E9] transition-all"
-          title="Center on Mr Sunan (Supreme Command)"
+          title="Center on Pa Fathur (Supreme Command)"
         >
           <Compass className="w-4 h-4" />
         </button>

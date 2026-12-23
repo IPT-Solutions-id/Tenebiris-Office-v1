@@ -23,7 +23,7 @@ test('invalid task transitions are blocked', () => {
 test('checkAgentSkillMatch scores matching and missing skills', () => {
   const agent: AgentRecord = {
     id: 'agent-1',
-    name: 'Mr Sunan',
+    name: 'Pa Fathur',
     skills: ['Orchestration', 'Architecture', 'Hermes A2A'],
     status: 'AVAILABLE',
   };

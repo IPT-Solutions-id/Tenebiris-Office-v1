@@ -32,7 +32,7 @@ export default function TenebirisOffice() {
     path: 'src/hermes/orchestrator.ts',
     language: 'typescript',
     content: `export class HermesOrchestrator {
-  private primaryAgent = 'Mr Sunan';
+  private primaryAgent = 'Pa Fathur';
   private runtimeUrl = 'http://localhost:8000';
 
   async dispatchTask(taskId: string, payload: unknown) {

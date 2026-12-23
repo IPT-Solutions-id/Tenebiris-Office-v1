@@ -126,7 +126,7 @@ export const OccultSettingsView: React.FC = () => {
             </h3>
           </div>
           <p className="text-xs text-[#A69EA9] mb-4 leading-relaxed">
-            Live runtime mode is enforced. Mr Sunan remains the primary orchestrator; agent bindings are shown only after Hermes verification.
+            Live runtime mode is enforced. Pa Fathur remains the primary orchestrator; agent bindings are shown only after Hermes verification.
           </p>
 
           <div className="flex flex-wrap gap-3">

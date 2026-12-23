@@ -22,13 +22,13 @@ test('runtime store persists provider, models, and named sessions', async () => 
   store.replaceModels('tenebiris9', [
     {id: 'provider/model-a', ownedBy: 'provider', capabilities: {vision: true}},
   ]);
-  store.ensureSession({agentId: 'mr-sunan', profile: 'tenebiris', name: 'mr-sunan-main'});
+  store.ensureSession({agentId: 'mr-sunan', profile: 'tenebiris', name: 'pa-fathur-main'});
   store.close();
 
   const reopened = new RuntimeStore(databasePath);
   assert.equal(reopened.getProvider('tenebiris9')?.status, 'connected');
   assert.equal(reopened.listModels('tenebiris9')[0]?.id, 'provider/model-a');
-  assert.equal(reopened.getSession('mr-sunan')?.name, 'mr-sunan-main');
+  assert.equal(reopened.getSession('mr-sunan')?.name, 'pa-fathur-main');
   reopened.close();
 });
 
@@ -71,12 +71,12 @@ test('model registry sync persists the real OpenAI-compatible catalog shape', as
 test('persistent agent sessions use the Tenebiris Hermes profile and named continuation', () => {
   assert.deepEqual(buildSessionArgs({
     profile: 'tenebiris',
-    sessionName: 'mr-sunan-main',
+    sessionName: 'pa-fathur-main',
     prompt: 'hello',
     model: 'anthropic/claude-test',
   }), [
     '-p', 'tenebiris', 'chat', '-q', 'hello', '-Q',
-    '--continue', 'mr-sunan-main', '--create-if-missing',
+    '--continue', 'pa-fathur-main', '--create-if-missing',
     '--source', 'tenebiris-office', '-m', 'anthropic/claude-test',
   ]);
 });

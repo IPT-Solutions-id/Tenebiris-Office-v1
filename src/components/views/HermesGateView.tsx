@@ -110,7 +110,7 @@ export const HermesGateView: React.FC = () => {
               </div>
               <div className="flex justify-between text-[#A69EA9]">
                 <span>Primary Agent:</span>
-                <span className="text-[#39C5CF] font-bold">Mr Sunan (001)</span>
+                <span className="text-[#39C5CF] font-bold">Pa Fathur (001)</span>
               </div>
             </div>
           </div>

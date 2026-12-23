@@ -33,7 +33,7 @@ export type PersistedChatMessage = {
   createdAt: string;
 };
 
-export const fetchChatHistory = (sessionId = 'mr-sunan-main') => request<{sessionId: string; messages: PersistedChatMessage[]}>(`/api/sessions/${encodeURIComponent(sessionId)}/messages`);
+export const fetchChatHistory = (sessionId = 'pa-fathur-main') => request<{sessionId: string; messages: PersistedChatMessage[]}>(`/api/sessions/${encodeURIComponent(sessionId)}/messages`);
 
 export const checkHermesLive = () => request<HermesHealthResult>('/api/live/health');
 

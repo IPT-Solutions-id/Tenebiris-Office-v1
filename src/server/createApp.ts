@@ -110,13 +110,13 @@ export const createProductionApp = ({
   app.disable('x-powered-by');
   app.use(express.json({limit: '1mb'}));
 
-  const mrSunanSession = runtimeStore.ensureSession({
-    agentId: 'agent_mr_sunan',
+  const primarySession = runtimeStore.ensureSession({
+    agentId: 'agent_pa_fathur',
     profile: runtimeConfig.profile,
-    name: 'mr-sunan-main',
+    name: 'pa-fathur-main',
   });
-  const defaultMrSunan: AgentDefinition = {
-    id: 'agent_mr_sunan', name: 'Mr Sunan', agentNumber: '001', department: 'Central Command',
+  const defaultPrimary: AgentDefinition = {
+    id: 'agent_pa_fathur', name: 'Pa Fathur', agentNumber: '001', department: 'Central Command',
     soul: {
       name: 'Strategic Commander', version: 1,
       principles: ['Verify before reporting', 'Delegate specialist work', 'Preserve approved architecture'],
@@ -140,15 +140,15 @@ export const createProductionApp = ({
       denied: ['credential-export'], approvalRequired: ['production-deploy', 'credential-change'],
     },
     memoryPolicy: {profile: 'read-write', project: 'read-write', agent: 'read-write', task: 'read-write'},
-    profile: runtimeConfig.profile, sessionName: mrSunanSession.name, workspace: process.cwd(), status: 'READY',
+    profile: runtimeConfig.profile, sessionName: primarySession.name, workspace: process.cwd(), status: 'READY',
   };
-  const existingMrSunan = runtimeStore.getAgent(defaultMrSunan.id);
-  if (!existingMrSunan) {
-    runtimeStore.upsertAgent(defaultMrSunan);
-  } else if (existingMrSunan.modelBinding.primaryModelId === 'cx/gpt-5.6-sol[1m]') {
+  const existingPrimary = runtimeStore.getAgent(defaultPrimary.id);
+  if (!existingPrimary) {
+    runtimeStore.upsertAgent(defaultPrimary);
+  } else if (existingPrimary.modelBinding.primaryModelId === 'cx/gpt-5.6-sol[1m]') {
     runtimeStore.upsertAgent({
-      ...existingMrSunan,
-      modelBinding: {...existingMrSunan.modelBinding, primaryModelId: runtimeConfig.defaultModel},
+      ...existingPrimary,
+      modelBinding: {...existingPrimary.modelBinding, primaryModelId: runtimeConfig.defaultModel},
       status: 'READY',
     });
   }
@@ -234,7 +234,7 @@ export const createProductionApp = ({
         default: runtimeConfig.defaultModel,
         catalogCount: runtimeStore.listModels(runtimeConfig.providerId).length,
       },
-      session: mrSunanSession,
+      session: primarySession,
     });
   });
 
@@ -308,12 +308,12 @@ export const createProductionApp = ({
 
   app.get('/api/runtime/status/detail', (_req, res) => {
     const provider = runtimeStore.getProvider(runtimeConfig.providerId);
-    const agent = runtimeStore.getAgent('agent_mr_sunan');
+    const agent = runtimeStore.getAgent('agent_pa_fathur');
     res.json({
       profile: {name: runtimeConfig.profile, status: provider?.status === 'connected' ? 'CONNECTED' : 'UNAVAILABLE'},
       provider: {name: runtimeConfig.providerName, status: provider?.status === 'connected' ? 'CONNECTED' : 'UNAVAILABLE'},
       model: {requested: agent?.modelBinding.primaryModelId ?? runtimeConfig.defaultModel, status: runtimeStore.listModels(runtimeConfig.providerId).length ? 'AVAILABLE' : 'UNAVAILABLE'},
-      session: {name: mrSunanSession.name, status: 'ACTIVE'},
+      session: {name: primarySession.name, status: 'ACTIVE'},
       agentHeartbeat: {status: agent?.status === 'READY' ? 'ONLINE' : 'OFFLINE'},
       skills: {status: agent ? 'VALID' : 'UNKNOWN'},
       workspace: {path: agent?.workspace ?? process.cwd(), status: agent ? 'READY' : 'MISSING'},
@@ -435,7 +435,7 @@ export const createProductionApp = ({
   });
 
   app.post('/api/live/chat/stream', async (req, res) => {
-    const agent = runtimeStore.getAgent('agent_mr_sunan');
+    const agent = runtimeStore.getAgent('agent_pa_fathur');
     let prompt: string;
     try {
       prompt = parsePrompt(req);
@@ -445,7 +445,7 @@ export const createProductionApp = ({
     }
     const model = agent?.modelBinding.primaryModelId ?? runtimeConfig.defaultModel;
     runtimeStore.addChatMessage({
-      sessionId: mrSunanSession.name, agentId: mrSunanSession.agentId, role: 'user', content: prompt, model: null,
+      sessionId: primarySession.name, agentId: primarySession.agentId, role: 'user', content: prompt, model: null,
     });
     res.writeHead(200, {
       'content-type': 'text/event-stream',
@@ -456,8 +456,8 @@ export const createProductionApp = ({
       res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
     };
     const child = spawnHermes(buildSessionArgs({
-      profile: mrSunanSession.profile,
-      sessionName: mrSunanSession.name,
+      profile: primarySession.profile,
+      sessionName: primarySession.name,
       prompt,
       model,
     }));
@@ -498,44 +498,44 @@ export const createProductionApp = ({
       }
       const response = full.trim();
       runtimeStore.addChatMessage({
-        sessionId: mrSunanSession.name, agentId: mrSunanSession.agentId, role: 'assistant', content: response, model,
+        sessionId: primarySession.name, agentId: primarySession.agentId, role: 'assistant', content: response, model,
       });
-      send('done', {response, model, session: mrSunanSession.name});
+      send('done', {response, model, session: primarySession.name});
       res.end();
     });
   });
 
   app.post('/api/live/chat', async (req, res) => {
     try {
-      const agent = runtimeStore.getAgent('agent_mr_sunan');
+      const agent = runtimeStore.getAgent('agent_pa_fathur');
       const prompt = parsePrompt(req);
       runtimeStore.addChatMessage({
-        sessionId: mrSunanSession.name, agentId: mrSunanSession.agentId, role: 'user', content: prompt, model: null,
+        sessionId: primarySession.name, agentId: primarySession.agentId, role: 'user', content: prompt, model: null,
       });
       const model = agent?.modelBinding.primaryModelId ?? runtimeConfig.defaultModel;
       let response: string;
-      let session = mrSunanSession.name;
+      let session = primarySession.name;
       try {
         response = await Promise.race([
-          runHermesCommand(buildSessionArgs({profile: mrSunanSession.profile, sessionName: mrSunanSession.name, prompt, model})),
+          runHermesCommand(buildSessionArgs({profile: primarySession.profile, sessionName: primarySession.name, prompt, model})),
           new Promise<string>((_, reject) => setTimeout(() => reject(new Error('Persistent session timed out')), 30_000)),
         ]);
       } catch (sessionError) {
-        response = await runHermesCommand(buildOneshotArgs({profile: mrSunanSession.profile, prompt, model}));
-        session = `${mrSunanSession.name}-recovery`;
+        response = await runHermesCommand(buildOneshotArgs({profile: primarySession.profile, prompt, model}));
+        session = `${primarySession.name}-recovery`;
         runtimeStore.addChatMessage({
-          sessionId: session, agentId: mrSunanSession.agentId, role: 'user', content: prompt, model: null,
+          sessionId: session, agentId: primarySession.agentId, role: 'user', content: prompt, model: null,
         });
         runtimeStore.addChatMessage({
-          sessionId: session, agentId: mrSunanSession.agentId, role: 'assistant', content: response, model,
+          sessionId: session, agentId: primarySession.agentId, role: 'assistant', content: response, model,
         });
-        res.json({status: 'completed', response, runtime: 'Hermes', profile: mrSunanSession.profile, session, model, recovered: true, recoveryReason: sessionError instanceof Error ? sessionError.message : String(sessionError)});
+        res.json({status: 'completed', response, runtime: 'Hermes', profile: primarySession.profile, session, model, recovered: true, recoveryReason: sessionError instanceof Error ? sessionError.message : String(sessionError)});
         return;
       }
       runtimeStore.addChatMessage({
-        sessionId: mrSunanSession.name, agentId: mrSunanSession.agentId, role: 'assistant', content: response, model,
+        sessionId: primarySession.name, agentId: primarySession.agentId, role: 'assistant', content: response, model,
       });
-      res.json({status: 'completed', response, runtime: 'Hermes', profile: mrSunanSession.profile, session, model});
+      res.json({status: 'completed', response, runtime: 'Hermes', profile: primarySession.profile, session, model});
     } catch (error) {
       sendFailure(res, error);
     }
@@ -546,8 +546,8 @@ export const createProductionApp = ({
       const title = typeof req.body?.title === 'string' ? req.body.title.trim() : '';
       const description = typeof req.body?.description === 'string' ? req.body.description.trim() : '';
       if (!title) throw new Error('title is required');
-      const agent = runtimeStore.getAgent('agent_mr_sunan');
-      const taskSession = `${mrSunanSession.name}-tasks`;
+      const agent = runtimeStore.getAgent('agent_pa_fathur');
+      const taskSession = `${primarySession.name}-tasks`;
       const model = agent?.modelBinding.primaryModelId ?? runtimeConfig.defaultModel;
       const taskRunId = `run_${Date.now()}`;
       if (agent) runtimeStore.createTaskRun({
@@ -556,7 +556,7 @@ export const createProductionApp = ({
       const startedAt = Date.now();
       const requestedModel = model;
       const response = await runHermesCommand(buildSessionArgs({
-        profile: mrSunanSession.profile,
+        profile: primarySession.profile,
         sessionName: taskSession,
         model,
         prompt: [
@@ -567,13 +567,13 @@ export const createProductionApp = ({
         ].join('\n'),
       }));
       runtimeStore.addChatMessage({
-        sessionId: taskSession, agentId: mrSunanSession.agentId, role: 'user', content: `TASK: ${title}`, model: null,
+        sessionId: taskSession, agentId: primarySession.agentId, role: 'user', content: `TASK: ${title}`, model: null,
       });
       runtimeStore.addChatMessage({
-        sessionId: taskSession, agentId: mrSunanSession.agentId, role: 'assistant', content: response, model,
+        sessionId: taskSession, agentId: primarySession.agentId, role: 'assistant', content: response, model,
       });
       runtimeStore.addRunAudit({
-        runId: taskRunId, agentId: mrSunanSession.agentId, sessionId: taskSession,
+        runId: taskRunId, agentId: primarySession.agentId, sessionId: taskSession,
         requestedModel, resolvedModel: model, fallbackUsed: false, fallbackReason: null,
         latencyMs: Date.now() - startedAt, inputTokens: null, outputTokens: null, estimatedCost: null,
       });
@@ -582,7 +582,7 @@ export const createProductionApp = ({
         status: 'completed',
         response,
         runtime: 'Hermes',
-        profile: mrSunanSession.profile,
+        profile: primarySession.profile,
         session: taskSession,
         model,
       });

@@ -14,7 +14,8 @@ import {
   TaskStatus,
 } from '../types/office';
 import {
-  PRIMARY_AGENT_MR_SUNAN,
+  PRIMARY_AGENT,
+  INITIAL_AGENTS,
   INITIAL_WORKSTATIONS,
   INITIAL_HERMES_STATE,
   INITIAL_SKILLS,
@@ -79,8 +80,8 @@ const OfficeContext = createContext<OfficeContextType | null>(null);
 
 export const OfficeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [activeTab, setActiveTab] = useState<NavigationTab>('virtual_office');
-  const [agents, setAgents] = useState<Agent[]>([PRIMARY_AGENT_MR_SUNAN]);
-  const [selectedAgentId, setSelectedAgentId] = useState<string>(PRIMARY_AGENT_MR_SUNAN.id);
+  const [agents, setAgents] = useState<Agent[]>(INITIAL_AGENTS);
+  const [selectedAgentId, setSelectedAgentId] = useState<string>(PRIMARY_AGENT.id);
   const [workstations, setWorkstations] = useState<Workstation[]>(INITIAL_WORKSTATIONS);
   const [tasks, setTasks] = useState<Task[]>(INITIAL_TASKS);
   const [skills, setSkills] = useState<SkillItem[]>(INITIAL_SKILLS);
@@ -104,7 +105,7 @@ export const OfficeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   const selectedAgent = useMemo(() => {
     const found = agents.find(a => a.id === selectedAgentId);
-    return found || agents[0] || PRIMARY_AGENT_MR_SUNAN;
+    return found || agents[0] || PRIMARY_AGENT;
   }, [agents, selectedAgentId]);
 
   const addAuditLog = (actor: string, action: string, details: string, level: 'INFO' | 'WARN' | 'ERROR' | 'RITUAL' = 'INFO') => {
@@ -128,7 +129,7 @@ export const OfficeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     agentId?: string,
     reqSkills?: string[]
   ) => {
-    const assignedAgent = agents.find(a => a.id === agentId) ?? PRIMARY_AGENT_MR_SUNAN;
+    const assignedAgent = agents.find(a => a.id === agentId) ?? PRIMARY_AGENT;
     const taskId = `task_${Date.now()}`;
     const nowStr = new Date().toTimeString().split(' ')[0];
     const newTask: Task = {
@@ -219,7 +220,7 @@ export const OfficeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     addAuditLog('HIGH PRIEST', 'A2A_COMMUNICATION', `Sent decree to ${newMsg.receiverName}: "${content.substring(0, 30)}..."`);
 
     void sendHermesMessage(content).then(result => {
-      const responder = targetAgent || agents.find(a => a.id === selectedAgentId) || PRIMARY_AGENT_MR_SUNAN;
+      const responder = targetAgent || agents.find(a => a.id === selectedAgentId) || PRIMARY_AGENT;
       const replyMsg: A2AMessage = {
         id: `msg_reply_${Date.now()}`,
         senderId: responder.id,
@@ -290,14 +291,14 @@ export const OfficeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   };
 
   const dismissAgent = (agentId: string) => {
-    if (agentId === PRIMARY_AGENT_MR_SUNAN.id) {
-      addAuditLog('SYSTEM', 'ACTION_DENIED', 'Mr Sunan is the Chief AI Orchestrator and cannot be dismissed.', 'WARN');
+    if (agentId === PRIMARY_AGENT.id) {
+      addAuditLog('SYSTEM', 'ACTION_DENIED', 'Pa Fathur is the Chief AI Orchestrator and cannot be dismissed.', 'WARN');
       return;
     }
     const target = agents.find(a => a.id === agentId);
     setAgents(prev => prev.filter(a => a.id !== agentId));
     if (selectedAgentId === agentId) {
-      setSelectedAgentId(PRIMARY_AGENT_MR_SUNAN.id);
+      setSelectedAgentId(PRIMARY_AGENT.id);
     }
     addAuditLog('COUNCIL', 'AGENT_DISMISSED', `Agent ${target?.name || agentId} returned to the shadows.`, 'INFO');
   };
@@ -345,7 +346,7 @@ export const OfficeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         activeModel: result.activeModel ?? 'Hermes runtime',
         bindingStatus: result.connected ? 'BOUND' : 'DISCONNECTED',
       }));
-      setAgents(prev => prev.map(agent => agent.id === PRIMARY_AGENT_MR_SUNAN.id ? {
+      setAgents(prev => prev.map(agent => agent.id === PRIMARY_AGENT.id ? {
         ...agent,
         status: result.connected ? 'AVAILABLE' : 'UNAVAILABLE',
         model: result.activeModel ?? 'Hermes runtime',
@@ -386,13 +387,13 @@ export const OfficeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   useEffect(() => {
     void testHermesConnection();
     void syncHermesSkills();
-    void fetchChatHistory('mr-sunan-main').then(result => {
+    void fetchChatHistory('pa-fathur-main').then(result => {
       const hydrated: A2AMessage[] = result.messages.map((message, index) => ({
         id: `persisted_${message.createdAt}_${index}`,
-        senderId: message.role === 'user' ? 'user_high_priest' : PRIMARY_AGENT_MR_SUNAN.id,
-        senderName: message.role === 'user' ? 'High Priest (You)' : PRIMARY_AGENT_MR_SUNAN.name,
-        receiverId: message.role === 'user' ? PRIMARY_AGENT_MR_SUNAN.id : 'user_high_priest',
-        receiverName: message.role === 'user' ? PRIMARY_AGENT_MR_SUNAN.name : 'High Priest (You)',
+        senderId: message.role === 'user' ? 'user_high_priest' : PRIMARY_AGENT.id,
+        senderName: message.role === 'user' ? 'High Priest (You)' : PRIMARY_AGENT.name,
+        receiverId: message.role === 'user' ? PRIMARY_AGENT.id : 'user_high_priest',
+        receiverName: message.role === 'user' ? PRIMARY_AGENT.name : 'High Priest (You)',
         timestamp: new Date(message.createdAt).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}),
         content: message.content,
         status: message.role === 'assistant' ? 'delivered' : 'sent',
@@ -401,7 +402,7 @@ export const OfficeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         const existing = new Set(current.map(message => `${message.senderId}:${message.content}`));
         return [...current, ...hydrated.filter(message => !existing.has(`${message.senderId}:${message.content}`))];
       });
-      addAuditLog('CHAT_HISTORY', 'HYDRATION_COMPLETE', `Loaded ${hydrated.length} persisted message(s) from mr-sunan-main.`, 'INFO');
+      addAuditLog('CHAT_HISTORY', 'HYDRATION_COMPLETE', `Loaded ${hydrated.length} persisted message(s) from pa-fathur-main.`, 'INFO');
     }).catch(error => {
       addAuditLog('CHAT_HISTORY', 'HYDRATION_FAILED', error instanceof Error ? error.message : String(error), 'WARN');
     });
