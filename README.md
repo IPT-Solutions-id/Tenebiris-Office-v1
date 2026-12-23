@@ -28,6 +28,45 @@ npm run build
 npm start          # Express on 0.0.0.0:3000
 ```
 
+## AI workforce
+
+Eleven agents, each with a persistent Hermes session of its own, seeded into
+SQLite on boot. The roster is defined once in `src/data/initialState.ts`; the
+server derives the machine definition from it (`src/server/agentRoster.ts`) and
+the human dossiers in `agents/*.md` are generated from the same data.
+
+```
+Pendiri (humans): Sunan, Rizky
+└─ 001 Pa Fathur — Direktur Utama (Eselon I)
+   ├─ 011 Jhoni — Asisten Direktur Utama (Eselon I-B)
+   │  ├─ 007 Ajoy — Sekretaris Dewan Agen
+   │  └─ 008 Oya  — Manajer Strategi & Perencanaan
+   ├─ 002 Ujjo — GM Teknologi & Rekayasa      └─ 009 Rama   — Manajer Jaminan Mutu
+   ├─ 003 Ipan — GM Riset & Intelijen         └─ 004 Opang  — Manajer Arsip
+   ├─ 005 Agung — GM Desain & Produksi Visual
+   └─ 006 Ute  — GM Infrastruktur & Operasi   └─ 010 Sugeng — Manajer Layanan Tugas
+```
+
+Every agent carries the whole org chart in its context, so it knows who it is,
+who it reports to, who reports to it, and who handles what elsewhere in the
+office. Prompts are wrapped with that persona block before reaching Hermes.
+
+Target a specific agent by passing `agentId`:
+
+```bash
+curl -s -X POST http://127.0.0.1:3000/api/live/chat \
+  -H 'content-type: application/json' \
+  -d '{"prompt":"cek progres hari ini","agentId":"agent_jhoni"}'
+```
+
+Omit `agentId` and the request goes to the Direktur Utama (`agent_pa_fathur`).
+
+Regenerate the dossiers after editing the roster:
+
+```bash
+npx tsx scripts/generate-agent-docs.ts
+```
+
 ## Scripts
 
 | Command | Purpose |

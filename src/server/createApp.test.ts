@@ -94,7 +94,7 @@ test('sends chat through the production bridge', async () => {
       headers: {'content-type': 'application/json'},
       body: JSON.stringify({prompt: 'production probe'}),
     });
-    const payload = await response.json() as {response: string; status: string};
+    const payload = await response.json() as {response: string; status: string; agentId: string};
     assert.equal(response.status, 200);
     assert.deepEqual(payload, {
       status: 'completed',
@@ -102,13 +102,51 @@ test('sends chat through the production bridge', async () => {
       runtime: 'Hermes',
       profile: 'tenebiris',
       session: 'pa-fathur-main',
+      agentId: 'agent_pa_fathur',
       model: 'anthropic/claude-test',
     });
-    assert.deepEqual(commands.at(-1), [
-      '-p', 'tenebiris', 'chat', '-q', 'production probe', '-Q',
-      '--continue', 'pa-fathur-main', '--create-if-missing',
-      '--source', 'tenebiris-office', '-m', 'anthropic/claude-test',
-    ]);
+    // The prompt is wrapped with the agent persona + org chart.
+    const last = commands.at(-1)!;
+    assert.deepEqual(last.slice(0, 4), ['-p', 'tenebiris', 'chat', '-q']);
+    assert.equal(last[5], '-Q');
+    assert.match(last[4], /KAMU ADALAH: Pa Fathur \(#001\)/);
+    assert.match(last[4], /PERMINTAAN:\nproduction probe$/);
+    assert.ok(last.includes('--continue'));
+    assert.ok(last.includes('pa-fathur-main'));
+    assert.ok(last.includes('--create-if-missing'));
+  });
+});
+
+test('routes chat to the requested agent with that agent\'s persona and session', async () => {
+  await withServer(async (baseUrl, commands) => {
+    const response = await fetch(`${baseUrl}/api/live/chat`, {
+      method: 'POST',
+      headers: {'content-type': 'application/json'},
+      body: JSON.stringify({prompt: 'cek progres hari ini', agentId: 'agent_jhoni'}),
+    });
+    assert.equal(response.status, 200);
+    const payload = await response.json() as {session: string; agentId: string};
+    assert.equal(payload.agentId, 'agent_jhoni');
+    assert.equal(payload.session, 'jhoni-main');
+
+    const last = commands.at(-1)!;
+    assert.ok(last.includes('jhoni-main'), 'should continue the Jhoni session');
+    assert.match(last[4], /KAMU ADALAH: Jhoni \(#011\)/);
+    assert.match(last[4], /ATASAN LANGSUNG: Pa Fathur/);
+  });
+});
+
+test('rejects chat for an unknown agent', async () => {
+  await withServer(async baseUrl => {
+    const response = await fetch(`${baseUrl}/api/live/chat`, {
+      method: 'POST',
+      headers: {'content-type': 'application/json'},
+      body: JSON.stringify({prompt: 'hi', agentId: 'agent_tidak_ada'}),
+    });
+    assert.equal(response.status, 502);
+    const payload = await response.json() as {status: string; error: string};
+    assert.equal(payload.status, 'failed');
+    assert.match(payload.error, /unknown agent/);
   });
 });
 
@@ -227,8 +265,8 @@ test('serves and updates a complete live agent definition', async () => {
       modelBinding: {providerId: string};
       status: string;
     };
-    assert.equal(agent.soul.name, 'Strategic Commander');
-    assert.equal(agent.role.name, 'Chief AI Orchestrator');
+    assert.equal(agent.soul.name, 'Direksi — Direktorat Utama');
+    assert.equal(agent.role.name, 'Direktur Utama');
     assert.equal(agent.modelBinding.providerId, 'tenebiris9');
     assert.equal(agent.status, 'READY');
 

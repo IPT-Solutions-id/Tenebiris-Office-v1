@@ -37,14 +37,14 @@ export const fetchChatHistory = (sessionId = 'pa-fathur-main') => request<{sessi
 
 export const checkHermesLive = () => request<HermesHealthResult>('/api/live/health');
 
-export const sendHermesMessage = (prompt: string) => request<HermesLiveResult>('/api/live/chat', {
+export const sendHermesMessage = (prompt: string, agentId?: string) => request<HermesLiveResult>('/api/live/chat', {
   method: 'POST',
-  body: JSON.stringify({ prompt }),
+  body: JSON.stringify(agentId ? { prompt, agentId } : { prompt }),
 });
 
-export const executeHermesTask = (title: string, description: string) => request<HermesLiveResult>('/api/live/task', {
+export const executeHermesTask = (title: string, description: string, agentId?: string) => request<HermesLiveResult>('/api/live/task', {
   method: 'POST',
-  body: JSON.stringify({ title, description }),
+  body: JSON.stringify(agentId ? { title, description, agentId } : { title, description }),
 });
 
 export const discoverHermesSkills = () => request<{ status: string; skills: string[]; runtime: string }>('/api/live/skills');

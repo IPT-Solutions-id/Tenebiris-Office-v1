@@ -219,7 +219,7 @@ export const OfficeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setMessages(prev => [...prev, newMsg]);
     addAuditLog('HIGH PRIEST', 'A2A_COMMUNICATION', `Sent decree to ${newMsg.receiverName}: "${content.substring(0, 30)}..."`);
 
-    void sendHermesMessage(content).then(result => {
+    void sendHermesMessage(content, targetAgent?.id).then(result => {
       const responder = targetAgent || agents.find(a => a.id === selectedAgentId) || PRIMARY_AGENT;
       const replyMsg: A2AMessage = {
         id: `msg_reply_${Date.now()}`,

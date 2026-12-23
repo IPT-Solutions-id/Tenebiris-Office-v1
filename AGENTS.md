@@ -19,6 +19,21 @@ and fix nothing unrelated.
 watch mode — use a narrow `node --import tsx --test src/utils/isoMath.test.ts`
 while iterating.
 
+## Agent dossiers (src/data/initialState.ts -> agents/*.md)
+
+- The roster is defined ONCE in `src/data/initialState.ts`. `src/server/agentRoster.ts`
+  derives the machine definition (soul/role/tool/memory policy) from it, and
+  `scripts/generate-agent-docs.ts` generates `agents/*.md`.
+- Never hand-edit `agents/*.md` — they are generated and will be overwritten.
+  Edit the roster, then run `npx tsx scripts/generate-agent-docs.ts`.
+- Every agent seed must have: unique `id`, unique `workstationId` (a seat in
+  `INITIAL_WORKSTATIONS`), unique `agentNumber`, a `reportsTo` that resolves to
+  another agent or `'pendiri'`, plus `authority` and `kpi`. Tests in
+  `src/server/agentRoster.test.ts` enforce this.
+- Chat is routed per agent via `agentId` in the request body; the prompt is wrapped
+  with `buildPersonaBlock` (identity + superior + subordinates + whole org chart).
+  Without `agentId` it defaults to `agent_pa_fathur`.
+
 ## Where things live
 
 - HTTP routes and the SPA fallback: `src/server/createApp.ts` (single file, ~600 lines).

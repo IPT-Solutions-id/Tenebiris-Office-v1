@@ -4,6 +4,7 @@ import express, {type Express, type Request, type Response} from 'express';
 import {syncModelCatalog} from './modelRegistry';
 import {type AgentDefinition, type ModelRecord, type TaskLifecycle, RuntimeStore} from './runtimeStore';
 import {buildOneshotArgs, buildSessionArgs} from './sessionManager';
+import {buildRoster, buildAgentPrompt, getRosterAgent, agentSessionName} from './agentRoster';
 
 const HERMES_BIN = process.env.HERMES_BIN ?? '/opt/hermes/.venv/bin/hermes';
 const REQUEST_TIMEOUT_MS = 25_000;
@@ -97,6 +98,17 @@ const parsePrompt = (req: Request) => {
   return prompt;
 };
 
+/** Resolve which agent the request targets; defaults to the Direktur Utama. */
+const resolveAgent = (req: Request, store: RuntimeStore) => {
+  const requested = typeof req.body?.agentId === 'string' ? req.body.agentId.trim() : '';
+  if (requested) {
+    const agent = store.getAgent(requested);
+    if (agent) return agent;
+    throw new Error(`unknown agent: ${requested}`);
+  }
+  return store.getAgent('agent_pa_fathur');
+};
+
 export const createProductionApp = ({
   distDir,
   runHermesCommand = runHermesProcess,
@@ -115,33 +127,20 @@ export const createProductionApp = ({
     profile: runtimeConfig.profile,
     name: 'pa-fathur-main',
   });
-  const defaultPrimary: AgentDefinition = {
-    id: 'agent_pa_fathur', name: 'Pa Fathur', agentNumber: '001', department: 'Central Command',
-    soul: {
-      name: 'Strategic Commander', version: 1,
-      principles: ['Verify before reporting', 'Delegate specialist work', 'Preserve approved architecture'],
-      communicationStyle: 'Direct Indonesian',
-    },
-    role: {
-      id: 'chief-ai-orchestrator', name: 'Chief AI Orchestrator', version: 1,
-      mission: 'Coordinate the Tenebiris workforce and deliver verified results.',
-      responsibilities: ['Create tasks', 'Route work', 'Review evidence', 'Report verified outcomes'],
-      jobTypes: ['orchestration', 'review', 'delegation'],
-      requiredOutput: ['execution report', 'evidence summary'],
-      successCriteria: ['verified result', 'clear blockers'],
-      boundaries: ['approval-gated production changes'],
-    },
-    skills: [{id: 'orchestration', name: 'Orchestration', proficiency: 'Expert'}],
-    approvalPolicy: {default: 'ask', rules: ['production-deploy', 'credential-change']},
-    learningPolicy: {enabled: true, allowedSources: ['task-results', 'approved-feedback'], requiresApproval: true, retention: 'agent'},
-    modelBinding: {providerId: runtimeConfig.providerId, primaryModelId: runtimeConfig.defaultModel, fallbackModelIds: []},
-    toolPolicy: {
-      allowed: ['files', 'terminal', 'browser', 'github', 'delegation', 'kanban'],
-      denied: ['credential-export'], approvalRequired: ['production-deploy', 'credential-change'],
-    },
-    memoryPolicy: {profile: 'read-write', project: 'read-write', agent: 'read-write', task: 'read-write'},
-    profile: runtimeConfig.profile, sessionName: primarySession.name, workspace: process.cwd(), status: 'READY',
-  };
+  // Seed the whole org chart: every agent gets a persistent definition and its
+  // own Hermes session, so each one can be prompted as itself.
+  const roster = buildRoster({
+    profile: runtimeConfig.profile,
+    providerId: runtimeConfig.providerId,
+    defaultModel: runtimeConfig.defaultModel,
+    workspace: process.cwd(),
+  });
+  for (const definition of roster) {
+    if (!runtimeStore.getAgent(definition.id)) {
+      runtimeStore.upsertAgent(definition);
+    }
+  }
+  const defaultPrimary: AgentDefinition = roster[0];
   const existingPrimary = runtimeStore.getAgent(defaultPrimary.id);
   if (!existingPrimary) {
     runtimeStore.upsertAgent(defaultPrimary);
@@ -435,17 +434,22 @@ export const createProductionApp = ({
   });
 
   app.post('/api/live/chat/stream', async (req, res) => {
-    const agent = runtimeStore.getAgent('agent_pa_fathur');
+    let agent: AgentDefinition | null;
     let prompt: string;
     try {
+      agent = resolveAgent(req, runtimeStore);
       prompt = parsePrompt(req);
     } catch (error) {
       sendFailure(res, error);
       return;
     }
+    const sessionName = agent?.sessionName ?? primarySession.name;
+    const sessionAgentId = agent?.id ?? primarySession.agentId;
     const model = agent?.modelBinding.primaryModelId ?? runtimeConfig.defaultModel;
+    const rosterAgent = agent ? getRosterAgent(agent.id) : undefined;
+    const composed = rosterAgent ? buildAgentPrompt(rosterAgent, prompt) : prompt;
     runtimeStore.addChatMessage({
-      sessionId: primarySession.name, agentId: primarySession.agentId, role: 'user', content: prompt, model: null,
+      sessionId: sessionName, agentId: sessionAgentId, role: 'user', content: prompt, model: null,
     });
     res.writeHead(200, {
       'content-type': 'text/event-stream',
@@ -456,9 +460,9 @@ export const createProductionApp = ({
       res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
     };
     const child = spawnHermes(buildSessionArgs({
-      profile: primarySession.profile,
-      sessionName: primarySession.name,
-      prompt,
+      profile: agent?.profile ?? primarySession.profile,
+      sessionName,
+      prompt: composed,
       model,
     }));
     let completed = false;
@@ -498,30 +502,34 @@ export const createProductionApp = ({
       }
       const response = full.trim();
       runtimeStore.addChatMessage({
-        sessionId: primarySession.name, agentId: primarySession.agentId, role: 'assistant', content: response, model,
+        sessionId: sessionName, agentId: sessionAgentId, role: 'assistant', content: response, model,
       });
-      send('done', {response, model, session: primarySession.name});
+      send('done', {response, model, session: sessionName, agentId: sessionAgentId});
       res.end();
     });
   });
 
   app.post('/api/live/chat', async (req, res) => {
     try {
-      const agent = runtimeStore.getAgent('agent_pa_fathur');
+      const agent = resolveAgent(req, runtimeStore);
       const prompt = parsePrompt(req);
+      const rosterAgent = agent ? getRosterAgent(agent.id) : undefined;
+      const composed = rosterAgent ? buildAgentPrompt(rosterAgent, prompt) : prompt;
+      const sessionName = agent?.sessionName ?? primarySession.name;
+      const sessionAgentId = agent?.id ?? primarySession.agentId;
       runtimeStore.addChatMessage({
-        sessionId: primarySession.name, agentId: primarySession.agentId, role: 'user', content: prompt, model: null,
+        sessionId: sessionName, agentId: sessionAgentId, role: 'user', content: prompt, model: null,
       });
       const model = agent?.modelBinding.primaryModelId ?? runtimeConfig.defaultModel;
       let response: string;
-      let session = primarySession.name;
+      let session = sessionName;
       try {
         response = await Promise.race([
-          runHermesCommand(buildSessionArgs({profile: primarySession.profile, sessionName: primarySession.name, prompt, model})),
+          runHermesCommand(buildSessionArgs({profile: agent?.profile ?? primarySession.profile, sessionName, prompt: composed, model})),
           new Promise<string>((_, reject) => setTimeout(() => reject(new Error('Persistent session timed out')), 30_000)),
         ]);
       } catch (sessionError) {
-        response = await runHermesCommand(buildOneshotArgs({profile: primarySession.profile, prompt, model}));
+        response = await runHermesCommand(buildOneshotArgs({profile: agent?.profile ?? primarySession.profile, prompt: composed, model}));
         session = `${primarySession.name}-recovery`;
         runtimeStore.addChatMessage({
           sessionId: session, agentId: primarySession.agentId, role: 'user', content: prompt, model: null,
@@ -529,13 +537,13 @@ export const createProductionApp = ({
         runtimeStore.addChatMessage({
           sessionId: session, agentId: primarySession.agentId, role: 'assistant', content: response, model,
         });
-        res.json({status: 'completed', response, runtime: 'Hermes', profile: primarySession.profile, session, model, recovered: true, recoveryReason: sessionError instanceof Error ? sessionError.message : String(sessionError)});
+        res.json({status: 'completed', response, runtime: 'Hermes', profile: agent?.profile ?? primarySession.profile, session, agentId: sessionAgentId, model, recovered: true, recoveryReason: sessionError instanceof Error ? sessionError.message : String(sessionError)});
         return;
       }
       runtimeStore.addChatMessage({
-        sessionId: primarySession.name, agentId: primarySession.agentId, role: 'assistant', content: response, model,
+        sessionId: sessionName, agentId: sessionAgentId, role: 'assistant', content: response, model,
       });
-      res.json({status: 'completed', response, runtime: 'Hermes', profile: primarySession.profile, session, model});
+      res.json({status: 'completed', response, runtime: 'Hermes', profile: agent?.profile ?? primarySession.profile, session, agentId: sessionAgentId, model});
     } catch (error) {
       sendFailure(res, error);
     }
@@ -546,8 +554,8 @@ export const createProductionApp = ({
       const title = typeof req.body?.title === 'string' ? req.body.title.trim() : '';
       const description = typeof req.body?.description === 'string' ? req.body.description.trim() : '';
       if (!title) throw new Error('title is required');
-      const agent = runtimeStore.getAgent('agent_pa_fathur');
-      const taskSession = `${primarySession.name}-tasks`;
+      const agent = resolveAgent(req, runtimeStore);
+      const taskSession = `${agent?.sessionName ?? primarySession.name}-tasks`;
       const model = agent?.modelBinding.primaryModelId ?? runtimeConfig.defaultModel;
       const taskRunId = `run_${Date.now()}`;
       if (agent) runtimeStore.createTaskRun({
