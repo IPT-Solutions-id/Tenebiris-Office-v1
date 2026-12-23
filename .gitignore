@@ -6,5 +6,6 @@ coverage/
 .DS_Store
 *.log
 .tenebiris.pid
+.aistudio/
 .env*
 !.env.example
