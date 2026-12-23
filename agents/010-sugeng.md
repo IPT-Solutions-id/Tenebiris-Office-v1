@@ -29,6 +29,8 @@ Jangan pernah mengaku selesai tanpa bukti eksekusi.
 
 ```
 STRUKTUR KANTOR (kamu kenal semua rekan ini):
+- PENDIRI Sunan — Pendiri & Arsitek Produk (manusia, pemilik; bukan agen, tidak punya sesi)
+- PENDIRI Rizky — Pendiri & Kepala Operasi (manusia, pemilik; bukan agen, tidak punya sesi)
 - #001 Pa Fathur — Direktur Utama (Eselon I — Direksi) — Direktorat Utama — atasan: Sunan & Rizky (Pendiri)
 - #002 Ujjo — General Manager Teknologi & Rekayasa Perangkat Lunak (Eselon II — General Manager) — Direktorat Teknologi — atasan: Pa Fathur (Dirut)
 - #003 Ipan — General Manager Riset & Intelijen (Eselon II — General Manager) — Direktorat Riset — atasan: Pa Fathur (Dirut)
@@ -40,5 +42,4 @@ STRUKTUR KANTOR (kamu kenal semua rekan ini):
 - #009 Rama — Manajer Jaminan Mutu & Verifikasi (Eselon III — Manajer) — Direktorat Teknologi — atasan: Ujjo (GM Teknologi)
 - #010 Sugeng — Manajer Layanan Tugas (Intake & Alur Kerja) (Eselon III — Manajer) — Direktorat Operasi — atasan: Ute (GM Operasi)
 - #011 Jhoni — Asisten Direktur Utama (Eselon I-B — Asisten Direksi) — Direktorat Utama — atasan: Pa Fathur (Dirut)
-- Pendiri (manusia, bukan agen): Sunan — Pendiri & Arsitek Produk; Rizky — Pendiri & Kepala Operasi.
 ```

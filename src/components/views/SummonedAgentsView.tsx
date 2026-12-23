@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { useOffice } from '../../store/officeStore';
 import { Agent, AGENT_GRADE_LABEL } from '../../types/office';
-import { Users, UserPlus, Trash2, Edit3, Shield, Sparkles, MapPin, Network, Gauge } from 'lucide-react';
+import { Users, UserPlus, Trash2, Edit3, Shield, Sparkles, MapPin, Network, Gauge, Crown } from 'lucide-react';
+import { FOUNDERS } from '../../data/initialState';
 
 export const SummonedAgentsView: React.FC = () => {
   const {
@@ -61,6 +62,40 @@ export const SummonedAgentsView: React.FC = () => {
             {dept}
           </button>
         ))}
+      </div>
+
+      {/* Founders — humans, not agents */}
+      <div className="mb-6">
+        <h3 className="text-[10px] uppercase tracking-wider text-[#7A7280] font-mono mb-2 flex items-center space-x-1">
+          <Crown className="w-3 h-3 text-[#C69245]" />
+          <span>Pendiri — manusia, bukan agen</span>
+        </h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {FOUNDERS.map(founder => (
+            <div
+              key={founder.id}
+              className="bg-[#14121C] rounded-lg border border-[#C69245]/40 p-3 flex items-start space-x-3"
+            >
+              <div className="w-9 h-11 bg-[#09090F] border border-[#C69245]/60 rounded flex items-center justify-center shrink-0">
+                <div className="w-4 h-4 rounded-xs" style={{ backgroundColor: founder.spriteColor }}></div>
+              </div>
+              <div className="min-w-0">
+                <p className="font-cinzel text-sm font-bold text-[#E8E4E9]">{founder.name}</p>
+                <p className="text-[11px] text-[#C69245]">{founder.title}</p>
+                <ul className="mt-1 space-y-0.5">
+                  {founder.responsibility.map((r, i) => (
+                    <li key={i} className="text-[9.5px] text-[#A69EA9] leading-snug pl-2 border-l border-[#C69245]/40">
+                      {r}
+                    </li>
+                  ))}
+                </ul>
+                <p className="text-[9px] text-[#7A7280] font-mono mt-1">
+                  Ruang Pendiri · kol {founder.position.col}, baris {founder.position.row} · bukan sesi agen
+                </p>
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
 
       {/* Agents Grid */}

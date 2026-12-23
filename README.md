@@ -61,6 +61,15 @@ curl -s -X POST http://127.0.0.1:3000/api/live/chat \
 
 Omit `agentId` and the request goes to the Direktur Utama (`agent_pa_fathur`).
 
+## Founders
+
+`Sunan` and `Rizky` are the owners, defined in `FOUNDERS` (`src/data/initialState.ts`).
+They are **not agents**: no Hermes session, no roster seat, cannot be dispatched a
+task. They appear as desks in Ruang Pendiri, as cards on the roster page, and at
+the top of every agent's org chart — which is why each agent knows who owns the
+company and that escalations stop with them. Their dossier is generated to
+`agents/000-pendiri.md`.
+
 Regenerate the dossiers after editing the roster:
 
 ```bash

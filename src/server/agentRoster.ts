@@ -1,5 +1,5 @@
-import { AGENT_GRADE_LABEL, type Agent, type AgentCoreDefinition, type AgentGrade } from '../types/office';
-import { INITIAL_AGENTS, PRIMARY_AGENT } from '../data/initialState';
+import { AGENT_GRADE_LABEL, type Agent, type AgentCoreDefinition, type AgentGrade, type Founder } from '../types/office';
+import { FOUNDERS, INITIAL_AGENTS, PRIMARY_AGENT } from '../data/initialState';
 
 /**
  * Single source of truth for the AI org chart on the server side.
@@ -42,11 +42,11 @@ const gradeAdjective = (grade: AgentGrade | undefined) => {
 export const buildOrgChartBlock = (): string =>
   [
     'STRUKTUR KANTOR (kamu kenal semua rekan ini):',
+    ...FOUNDERS.map(founder => `- PENDIRI ${founder.name} — ${founder.title} (manusia, pemilik; bukan agen, tidak punya sesi)`),
     ...INITIAL_AGENTS.map(agent => {
       const superior = agent.reportsToName ?? 'Pendiri';
       return `- #${agent.agentNumber} ${agent.name} — ${agent.title} (${AGENT_GRADE_LABEL[agent.grade ?? 'ESELON_III']}) — ${agent.directorate ?? agent.department} — atasan: ${superior}`;
     }),
-    '- Pendiri (manusia, bukan agen): Sunan — Pendiri & Arsitek Produk; Rizky — Pendiri & Kepala Operasi.',
   ].join('\n');
 
 /** Persona + org context injected in front of every prompt for a given agent. */

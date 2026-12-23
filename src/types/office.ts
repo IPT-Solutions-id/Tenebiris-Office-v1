@@ -102,6 +102,23 @@ export const AGENT_GRADE_LABEL: Record<AgentGrade, string> = {
   ESELON_III: 'Eselon III — Manajer',
 };
 
+/**
+ * A human founder. Never an Agent: founders are the owners the AI org reports
+ * to, so they have no Hermes session and cannot be dispatched a task.
+ */
+export interface Founder {
+  id: string;
+  name: string;
+  title: string;
+  /** What this founder owns and decides. */
+  responsibility: string[];
+  /** Seat inside Ruang Pendiri. */
+  position: { col: number; row: number };
+  spriteColor: string;
+}
+
+export const FOUNDER_ROOM_LABEL = 'Ruang Pendiri';
+
 export interface AgentCoreDefinition {
   id: string;
   name: string;

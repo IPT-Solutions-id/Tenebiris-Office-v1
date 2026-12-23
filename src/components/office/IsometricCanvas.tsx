@@ -2,6 +2,7 @@ import React, { useRef, useEffect, useState, useCallback } from 'react';
 import { useOffice } from '../../store/officeStore';
 import { Agent, Workstation } from '../../types/office';
 import { gridToIso, isoToGrid } from '../../utils/isoMath';
+import { FOUNDERS } from '../../data/initialState';
 import { ZoomIn, ZoomOut, RotateCcw, Maximize2, Shield, Flame, Compass } from 'lucide-react';
 
 interface ChamberZone {
@@ -465,9 +466,16 @@ export const IsometricCanvas: React.FC = () => {
     // 2. Obsidian Server Rack Monolith in Infrastructure Chamber (col: 1, row: 8)
     drawServerRack(ctx, 1.2, 7.8, pulse);
 
-    // 3. Founder Room desks (humans, not agents): Sunan and Rizky
-    drawWorkstationDesk(ctx, 10, 10, 'gold', 'Meja Sunan (Pendiri)');
-    drawWorkstationDesk(ctx, 12, 10, 'crimson', 'Meja Rizky (Pendiri)');
+    // 3. Founder Room desks (humans, not agents) — driven by FOUNDERS data
+    FOUNDERS.forEach((founder, index) => {
+      drawWorkstationDesk(
+        ctx,
+        founder.position.col,
+        founder.position.row,
+        index === 0 ? 'gold' : 'crimson',
+        `Meja ${founder.name} (Pendiri)`,
+      );
+    });
 
     // 4. Workstations & Desks for each defined workstation
     workstations.forEach(ws => {

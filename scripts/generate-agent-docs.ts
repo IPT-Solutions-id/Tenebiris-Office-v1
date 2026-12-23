@@ -8,7 +8,7 @@
  */
 import {mkdirSync, writeFileSync} from 'node:fs';
 import path from 'node:path';
-import {INITIAL_AGENTS} from '../src/data/initialState';
+import {FOUNDERS, INITIAL_AGENTS} from '../src/data/initialState';
 import {AGENT_GRADE_LABEL} from '../src/types/office';
 import {agentSessionName, agentSlug, buildOrgChartBlock, directReports} from '../src/server/agentRoster';
 
@@ -16,7 +16,31 @@ const root = path.resolve(import.meta.dirname, '..');
 const outDir = path.join(root, 'agents');
 mkdirSync(outDir, {recursive: true});
 
-const PENDIRI = 'Sunan (Pendiri & Arsitek Produk) dan Rizky (Pendiri & Kepala Operasi)';
+const PENDIRI = FOUNDERS.map(f => `${f.name} (${f.title})`).join(' dan ');
+
+// Founders get their own dossier: humans, owners, not dispatchable agents.
+const founderLines = [
+  '# 000 — Pendiri',
+  '',
+  'Dua orang ini pemilik perusahaan. Mereka **bukan agen**: tidak punya sesi Hermes,',
+  'tidak bisa dikirimi tugas, tidak muncul di roster agen. Semua agen melapor ke mereka.',
+  '',
+  ...FOUNDERS.flatMap(founder => [
+    `## ${founder.name}`,
+    '',
+    `**Jabatan:** ${founder.title}`,
+    `**Ruang:** Ruang Pendiri (kol ${founder.position.col}, baris ${founder.position.row})`,
+    `**Wewenang:**`,
+    ...founder.responsibility.map(r => `- ${r}`),
+    '',
+  ]),
+  '## Konteks kantor',
+  '',
+  '```',
+  buildOrgChartBlock(),
+  '```',
+  '',
+];
 
 for (const agent of INITIAL_AGENTS) {
   const reports = directReports(agent.id);
@@ -59,4 +83,8 @@ for (const agent of INITIAL_AGENTS) {
   console.log('wrote', path.relative(root, file));
 }
 
-console.log(`\n${INITIAL_AGENTS.length} dossier(s) generated into agents/`);
+const founderFile = path.join(outDir, '000-pendiri.md');
+writeFileSync(founderFile, founderLines.join('\n'), 'utf8');
+console.log('wrote', path.relative(root, founderFile));
+
+console.log(`\n${INITIAL_AGENTS.length} agent dossier(s) + founder dossier generated into agents/`);

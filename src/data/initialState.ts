@@ -1,4 +1,4 @@
-import { Agent, AuditLog, HermesState, SkillItem, Task, Workstation, Workflow, A2AMessage } from '../types/office';
+import { Agent, AuditLog, Founder, HermesState, SkillItem, Task, Workstation, Workflow, A2AMessage } from '../types/office';
 
 /**
  * Org model:
@@ -132,6 +132,43 @@ export const INITIAL_WORKSTATIONS: Workstation[] = [
     type: 'COMMAND',
     position: { col: 6, row: 5 },
     screenGlow: 'gold',
+  },
+];
+
+/**
+ * Pendiri — humans, not agents.
+ *
+ * They own the company and the AI org reports upward to them. Deliberately NOT
+ * an Agent entry: no Hermes session, no task dispatch, no roster seat.
+ * They appear in Ruang Pendiri and in every agent's org chart.
+ *
+ * Names and role split below are the working assumption; change them here and
+ * regenerate agents/*.md.
+ */
+export const FOUNDERS: Founder[] = [
+  {
+    id: 'founder_sunan',
+    name: 'Sunan',
+    title: 'Pendiri & Arsitek Produk',
+    responsibility: [
+      'Menentukan arah produk dan arsitektur',
+      'Menyetujui perubahan yang mengubah bentuk produk',
+      'Pemegang keputusan akhir soal merek dan pengalaman pengguna',
+    ],
+    position: { col: 10, row: 10 },
+    spriteColor: '#c69245',
+  },
+  {
+    id: 'founder_rizky',
+    name: 'Rizky',
+    title: 'Pendiri & Kepala Operasi',
+    responsibility: [
+      'Mengelola operasi harian dan prioritas eksekusi',
+      'Menyetujui belanja, akses, dan penugasan lintas direktorat',
+      'Pemegang keputusan akhir soal orang dan kapasitas',
+    ],
+    position: { col: 12, row: 10 },
+    spriteColor: '#d7263d',
   },
 ];
 

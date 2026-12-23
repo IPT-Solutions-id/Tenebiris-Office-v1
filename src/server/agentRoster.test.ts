@@ -9,7 +9,7 @@ import {
   getRosterAgent,
   agentSessionName,
 } from './agentRoster';
-import {INITIAL_AGENTS, PRIMARY_AGENT} from '../data/initialState';
+import {INITIAL_AGENTS, PRIMARY_AGENT, FOUNDERS} from '../data/initialState';
 
 const config = {
   profile: 'tenebiris',
@@ -77,9 +77,25 @@ test('org chart block lists all 11 agents plus the founders', () => {
   for (const agent of INITIAL_AGENTS) {
     assert.ok(block.includes(`#${agent.agentNumber} ${agent.name}`), `org chart missing ${agent.name}`);
   }
-  assert.match(block, /Pendiri \(manusia, bukan agen\)/);
-  assert.match(block, /Sunan/);
-  assert.match(block, /Rizky/);
+  for (const founder of FOUNDERS) {
+    assert.ok(block.includes(`PENDIRI ${founder.name}`), `org chart missing founder ${founder.name}`);
+    assert.ok(block.includes(founder.title));
+  }
+  assert.match(block, /manusia, pemilik; bukan agen/);
+});
+
+test('founders are not agents: no session, no seat, not in the roster', () => {
+  assert.equal(FOUNDERS.length, 2);
+  const agentIds = new Set(INITIAL_AGENTS.map(agent => agent.id));
+  const agentNames = new Set(INITIAL_AGENTS.map(agent => agent.name));
+  for (const founder of FOUNDERS) {
+    assert.ok(!agentIds.has(founder.id), `${founder.name} must not be an agent id`);
+    assert.ok(!agentNames.has(founder.name), `${founder.name} must not appear as an agent`);
+    assert.ok(founder.responsibility.length > 0);
+    assert.ok(!('sessionName' in founder));
+  }
+  // The Direktur Utama reports to the founders, not to another agent.
+  assert.equal(PRIMARY_AGENT.reportsTo, 'pendiri');
 });
 
 test('agent definitions carry soul, role, policy and the shared memory scope', () => {
