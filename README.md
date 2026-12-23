@@ -178,6 +178,29 @@ health-check `/` and `/api/live/health`. A commit mismatch fails the deploy.
 If the runner is offline, pushes still land on `main`; the workflow run just
 stays queued.
 
+## Deployment (production)
+
+Live at **https://tenebirisoffice.iskandarpratama.com** — Cloudflare Tunnel
+`tenebiris-api-vm101` → `http://127.0.0.1:3005` on VM101.
+
+```bash
+bash scripts/office-service.sh start|stop|restart|status
+```
+
+The runner sets: `PORT=3005`, `HOST=127.0.0.1`, `TENEBIRIS_HERMES_PROFILE=tenebiris`,
+`TENEBIRIS_9ROUTER_BASE_URL=http://127.0.0.1:20127/v1`, `HERMES_BIN=/opt/hermes/bin/hermes`,
+and reads the gateway key from `/opt/data/services/9router-pro/hermes-key.json`.
+
+Prerequisites that are easy to miss:
+
+- Hermes profile `tenebiris` must exist (`hermes profile create tenebiris`).
+- The 9Router process must be up on `127.0.0.1:20127`.
+- `scripts/tenebiris-office-keepalive.sh` (cron, every 5m) restarts the service
+  when port 3005 stops answering 200.
+
+The hosting box also serves other products on :3000, so a Cloudflare ingress rule
+must stay host-scoped — never point a wildcard at :3005.
+
 ## Conventions
 
 - TypeScript strict; `npm run lint` is the gate. No `any` sprinkled to silence it.
