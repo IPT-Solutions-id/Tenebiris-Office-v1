@@ -463,7 +463,6 @@ export const createProductionApp = ({
       profile: agent?.profile ?? primarySession.profile,
       sessionName,
       prompt: composed,
-      model,
     }));
     let completed = false;
     const timer = setTimeout(() => {
@@ -525,7 +524,7 @@ export const createProductionApp = ({
       let session = sessionName;
       try {
         response = await Promise.race([
-          runHermesCommand(buildSessionArgs({profile: agent?.profile ?? primarySession.profile, sessionName, prompt: composed, model})),
+          runHermesCommand(buildSessionArgs({profile: agent?.profile ?? primarySession.profile, sessionName, prompt: composed})),
           new Promise<string>((_, reject) => setTimeout(() => reject(new Error('Persistent session timed out')), 30_000)),
         ]);
       } catch (sessionError) {
@@ -566,7 +565,6 @@ export const createProductionApp = ({
       const response = await runHermesCommand(buildSessionArgs({
         profile: primarySession.profile,
         sessionName: taskSession,
-        model,
         prompt: [
           'Execute this task now using the active Hermes runtime.',
           `Title: ${title}`,

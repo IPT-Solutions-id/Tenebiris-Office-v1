@@ -5,7 +5,7 @@ import path from 'node:path';
 import test from 'node:test';
 import {RuntimeStore} from './runtimeStore';
 import {syncModelCatalog} from './modelRegistry';
-import {buildSessionArgs} from './sessionManager';
+import {buildOneshotArgs, buildSessionArgs} from './sessionManager';
 
 test('runtime store persists provider, models, and named sessions', async () => {
   const dir = await mkdtemp(path.join(tmpdir(), 'tenebiris-runtime-'));
@@ -69,14 +69,25 @@ test('model registry sync persists the real OpenAI-compatible catalog shape', as
 });
 
 test('persistent agent sessions use the Tenebiris Hermes profile and named continuation', () => {
+  // Hermes rejects `-m` together with `--continue` on an existing session
+  // ("Resume retains gateway session policy"), so the flag must never be sent.
   assert.deepEqual(buildSessionArgs({
     profile: 'tenebiris',
     sessionName: 'pa-fathur-main',
     prompt: 'hello',
-    model: 'anthropic/claude-test',
   }), [
     '-p', 'tenebiris', 'chat', '-q', 'hello', '-Q',
     '--continue', 'pa-fathur-main', '--create-if-missing',
+    '--source', 'tenebiris-office',
+  ]);
+  assert.ok(!buildSessionArgs({profile: 'tenebiris', sessionName: 'x', prompt: 'y'}).includes('-m'));
+});
+
+test('oneshot args may carry a model override and never resume', () => {
+  const args = buildOneshotArgs({profile: 'tenebiris', prompt: 'hello', model: 'anthropic/claude-test'});
+  assert.deepEqual(args, [
+    '-p', 'tenebiris', 'chat', '-q', 'hello', '--oneshot', '-Q',
     '--source', 'tenebiris-office', '-m', 'anthropic/claude-test',
   ]);
+  assert.ok(!args.includes('--continue'));
 });
